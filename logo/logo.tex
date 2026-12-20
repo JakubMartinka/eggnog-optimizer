@@ -1,0 +1,33 @@
+% Eggnog optimizer logo: an egg drawn as an optimisation landscape.
+% Contours tighten toward the yolk (the best recipe); dots are tasted recipes; the spark marks the optimum.
+% Build: pdflatex logo.tex  (then: pdftocairo -svg logo.pdf logo.svg; pdftocairo -png -r 300 -singlefile logo.pdf logo)
+\documentclass[tikz,border=4pt]{standalone}
+\usetikzlibrary{calc}
+\definecolor{ink}{HTML}{3D3929}
+\definecolor{shell}{HTML}{FFFBF2}
+\definecolor{yolk}{HTML}{F2B33D}
+\definecolor{spark}{HTML}{D97757}
+% egg outline centred at (0,0), half-width #1, narrower at the top
+\newcommand{\eggpath}[1]{plot[domain=0:360,samples=120,smooth cycle,variable=\t]
+  ({#1*cos(\t)*(1-0.13*sin(\t))},{1.32*#1*sin(\t)})}
+% 8-ray spark (4 long, 4 short). #1 = centre, #2 = size
+\newcommand{\sparkle}[2]{%
+  \foreach \i in {0,...,7}{%
+    \pgfmathsetmacro{\L}{ifthenelse(mod(\i,2)==0,#2,0.6*#2)}%
+    \fill[spark,rounded corners=0.6pt] #1 -- ($#1+(45*\i-24:0.3*#2)$) -- ($#1+(45*\i:\L)$) -- ($#1+(45*\i+24:0.3*#2)$) -- cycle;}
+  \fill[spark] #1 circle (0.3*#2);}
+\begin{document}
+\begin{tikzpicture}[line join=round]
+  \fill[shell] \eggpath{1};
+  \begin{scope}
+    \clip \eggpath{1};
+    \foreach \s/\c in {0.86/18, 0.72/32, 0.58/48, 0.44/66}{
+      \fill[yolk!\c!shell, shift={({0.36*(1-\s)},{-0.54*(1-\s)})}] \eggpath{\s};}
+    \fill[yolk, shift={(0.32,-0.5)}] \eggpath{0.3};
+    \foreach \x/\y in {-0.55/0.75, 0.6/0.9, -0.7/-0.6, 0.15/0.35, 0.75/-0.15, -0.2/-0.25, 0.45/-0.35, 0.22/-0.62}{
+      \fill[ink] (\x,\y) circle (0.045);}
+  \end{scope}
+  \draw[ink, line width=1.4pt] \eggpath{1};
+  \sparkle{(0.32,-0.5)}{0.26}
+\end{tikzpicture}
+\end{document}
