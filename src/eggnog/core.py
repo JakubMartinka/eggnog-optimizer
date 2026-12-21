@@ -31,9 +31,10 @@ LABELS = {
     "C": "Cream fraction of dairy",
     "V": "Vanilla [pods/L]",
 }
-ROUNDING = {"Y": 0.1, "S": 5.0, "A": 0.5, "C": 0.05, "V": 0.5}  # proposal steps (V 0.5/L = ¼ pod per 500 ml)
+ROUNDING = {"S": 5.0, "A": 0.5, "C": 0.05, "V": 0.5}  # proposal steps; Y = whole yolks per batch (_round_params)
+BATCH_ML = 600.0  # default ml per sample (~10 % is lost to foam, strainer and pot)
 
-YOLK_G = 17.0  # mass of one yolk [g]
+YOLK_G = 15.0  # mass of one yolk [g] (user: assume 15 g)
 YOLK_DENSITY = 1.03  # [g/ml]
 SUGAR_ML_PER_G = 0.63  # volume dissolved sugar adds [ml/g]
 MIN_DAIRY_ML_PER_L = 300.0  # feasibility constraint
@@ -48,7 +49,7 @@ RATING_COLS = ["round", "taster", "sample", "overall", *JAR_COLS, "comment"]
 
 
 # ---------------------------------------------------------------- recipe calculator
-def batch_amounts(Y, S, A, C, V=1.0, batch_ml=500.0, spirit_abv=SPIRIT_ABV) -> dict:
+def batch_amounts(Y, S, A, C, V=1.0, batch_ml=BATCH_ML, spirit_abv=SPIRIT_ABV) -> dict:
     """Ingredient amounts for one batch. Works on scalars or numpy arrays."""
     f = batch_ml / 1000.0
     yolk_g = Y * f * YOLK_G
@@ -81,6 +82,7 @@ def weighing_table(designs: pd.DataFrame) -> pd.DataFrame:
         rows.append(
             {
                 "sample": r['sample'],
+                "yolks [pcs]": round(a["yolk_g"] / YOLK_G),
                 "yolk [g]": round(a["yolk_g"]),
                 "sugar [g]": round(a["sugar_g"]),
                 "rum [ml]": 5 * round(a["spirit_ml"] / 5),
@@ -96,7 +98,7 @@ def weighing_table(designs: pd.DataFrame) -> pd.DataFrame:
 
 def shopping_note(table: pd.DataFrame) -> str:
     tot = table.loc["TOTAL"]
-    eggs = math.ceil(tot["yolk [g]"] / YOLK_G) + 2  # spare for broken yolks
+    eggs = int(tot["yolks [pcs]"]) + 2  # spare for broken yolks
     return (
         f"Buy: {eggs} eggs, {tot['sugar [g]']:.0f} g powdered sugar, "
         f"{tot['rum [ml]']:.0f} ml rum, {tot['cream [ml]']:.0f} ml cream, "
@@ -104,11 +106,10 @@ def shopping_note(table: pd.DataFrame) -> str:
     )
 
 
-def fmt_pods(x: float) -> str:
-    """0.75 -> '¾', 1.25 -> '1¼' (quarter pods)."""
-    q = round(x * 4)
-    whole, frac = divmod(q, 4)
-    return (str(whole) if whole else "") + ["", "¼", "½", "¾"][frac] or "0"
+def fmt_pods(x: float, decimal=".") -> str:
+    """Quarter pods as decimals, no fractions: 0.75 -> '0.75', 1.5 -> '1.5', 2 -> '2'."""
+    q = round(x * 4) / 4
+    return f"{q:g}".replace(".", decimal)
 
 
 # ---------------------------------------------------------------- scaling
@@ -310,31 +311,37 @@ def fit_gp(scores: pd.DataFrame, seed=0) -> GaussianProcessRegressor:
     return gp
 
 
-def feasible_candidates(n=4096, spirit_abv=SPIRIT_ABV, seed=0) -> np.ndarray:
+def feasible_candidates(n=4096, spirit_abv=SPIRIT_ABV, seed=0, batch_ml=BATCH_ML) -> np.ndarray:
     """Sobol points in real units, rounded to kitchen steps, feasible only."""
-    X = _round_params(from_unit(qmc.Sobol(len(PARAMS), seed=seed).random(n)))
+    X = _round_params(from_unit(qmc.Sobol(len(PARAMS), seed=seed).random(n)), batch_ml)
     X = np.unique(X, axis=0)
     return X[is_feasible(X, spirit_abv)]
 
 
-def best_predicted(gp, spirit_abv=SPIRIT_ABV, seed=0) -> pd.Series:
+def best_predicted(gp, spirit_abv=SPIRIT_ABV, seed=0, batch_ml=BATCH_ML) -> pd.Series:
     """Feasible recipe with the highest GP mean (may be untried)."""
-    X = feasible_candidates(8192, spirit_abv, seed)
+    X = feasible_candidates(8192, spirit_abv, seed, batch_ml)
     mu, sd = gp.predict(to_unit(X), return_std=True)
     i = int(np.argmax(mu))
     return pd.Series({**dict(zip(PARAMS, X[i])), "pred_score": mu[i], "pred_sd": sd[i]})
 
 
-def _round_params(X: np.ndarray) -> np.ndarray:
+def _round_params(X: np.ndarray, batch_ml=BATCH_ML) -> np.ndarray:
+    """Kitchen steps. Y: whole yolks per batch (e.g. 600 ml -> 2..7 yolks -> Y = n / 0.6 per litre)."""
     X = X.copy()
+    f = batch_ml / 1000.0
     for j, p in enumerate(PARAMS):
-        step = ROUNDING[p]
-        X[:, j] = np.clip(np.round(X[:, j] / step) * step, *BOUNDS[p])
+        if p == "Y":
+            lo, hi = math.ceil(BOUNDS["Y"][0] * f - 1e-9), math.floor(BOUNDS["Y"][1] * f + 1e-9)
+            X[:, j] = np.clip(np.round(X[:, j] * f), lo, hi) / f
+        else:
+            step = ROUNDING[p]
+            X[:, j] = np.clip(np.round(X[:, j] / step) * step, *BOUNDS[p])
     return X
 
 
 def propose(scores, gp, jar_fits=None, *, n_new=3, jar_weight=0.5, min_dist=0.15,
-            spirit_abv=SPIRIT_ABV, n_candidates=2048, seed=0):
+            spirit_abv=SPIRIT_ABV, n_candidates=2048, seed=0, batch_ml=BATCH_ML):
     """Next round = 1 control (best tried recipe by GP mean) + n_new Thompson samples.
 
     Thompson sampling: draw a function from the GP posterior, take its maximiser.
@@ -350,7 +357,7 @@ def propose(scores, gp, jar_fits=None, *, n_new=3, jar_weight=0.5, min_dist=0.15
     best = scores.iloc[int(np.argmax(mu_tried))]
     control = best[PARAMS].to_numpy(float)
 
-    cand_X = feasible_candidates(n_candidates, spirit_abv, seed)
+    cand_X = feasible_candidates(n_candidates, spirit_abv, seed, batch_ml)
     cand_U = to_unit(cand_X)
 
     pen = jar_weight * jar_penalty(jar_fits, cand_U) if jar_fits else 0.0
@@ -379,7 +386,7 @@ def propose(scores, gp, jar_fits=None, *, n_new=3, jar_weight=0.5, min_dist=0.15
     return out
 
 
-def to_design_rows(proposal: pd.DataFrame, round_no: int, batch_ml=500.0, spirit_abv=SPIRIT_ABV):
+def to_design_rows(proposal: pd.DataFrame, round_no: int, batch_ml=BATCH_ML, spirit_abv=SPIRIT_ABV):
     d = proposal[PARAMS].copy()
     d.insert(0, "sample", list("ABCDEFGH"[: len(d)]))
     d.insert(0, "round", round_no)

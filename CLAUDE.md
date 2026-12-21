@@ -24,13 +24,13 @@ Five continuous parameters, all **per litre of finished eggnog**:
 
 | Sym | Meaning | Range |
 |---|---|---|
-| Y | yolks / L (1 yolk ≈ 17 g, ρ ≈ 1.03) | 3–12 |
+| Y | yolks / L (1 yolk ≈ 15 g, ρ ≈ 1.03); always **whole yolks per sample**: Y = n / batch litres (600 ml → 2–7 yolks) | 3–12 |
 | S | sugar g / L (dissolved volume ≈ 0.63 ml/g) | 80–300 |
 | A | final ABV % | 5–20 |
 | C | cream fraction of dairy (0 = milk, 1 = 33 % cream) | 0–1 |
-| V | vanilla pods / L (proposal step 0.5; recipes round pods to ¼) | 0.5–3 |
+| V | vanilla pods / L (proposal step 0.5; recipes round pods to 0.25, written as decimals, never fractions) | 0.5–3 |
 
-Batch conversion (B ml, spirit ABV P % = `SPIRIT_ABV` = 35): yolk_g = Y·B/1000·17; sugar_g = S·B/1000; spirit_ml = A·B/P; dairy_ml = B − yolk_g/1.03 − 0.63·sugar_g − spirit_ml; cream = C·dairy; milk = (1−C)·dairy; pods = V·B/1000 (rounded to ¼).
+Batch conversion (B ml, spirit ABV P % = `SPIRIT_ABV` = 35): yolk_g = Y·B/1000·15; sugar_g = S·B/1000; spirit_ml = A·B/P; dairy_ml = B − yolk_g/1.03 − 0.63·sugar_g − spirit_ml; cream = C·dairy; milk = (1−C)·dairy; pods = V·B/1000 (rounded to 0.25).
 **Feasibility constraint:** dairy ≥ 300 ml per litre. Reject or clip candidates that violate it.
 
 Everything else (35 % rum brand, pod brand, process, 48 h rest with the pod in the bottle, serving) is fixed, see README.md. **Process:** temper the yolks with the hot dairy (≈80 °C), then heat on low heat, stirring, to 75–80 °C, **never above 80 °C** (the user asked for this limit): it coats the back of a spoon; at the first bubbles take it off the heat. The user may have no thermometer, so always give these visual cues next to the temperatures. Strain through a sítko (catches the pěna), cool, add rum below 30 °C. Don't add parameters without the user agreeing (V was added at the user's request: they like strong vanilla). With 4 samples per round the model can't support many dimensions.
@@ -40,7 +40,7 @@ Everything else (35 % rum brand, pod brand, process, 48 h rest with the pod in t
 - Run: VS Code / `.venv/bin/jupyter lab notebooks/eggnog.ipynb`, kernel "eggnog (.venv)".
 - Headless check: `.venv/bin/jupyter nbconvert --to notebook --execute notebooks/eggnog.ipynb --output <scratch>/x.ipynb`. With no ratings yet it stops at `Stop` (expected; add `--allow-errors` to see the earlier output).
 - Full pipeline before real ratings exist: execute a copy (any folder) with `DEMO = True` (simulated study in `data/demo/`, real data untouched).
-- Round 1 was designed for 40 % rum. When the user switched to 35 %, A was rescaled by 35/40 so the ml stayed identical (A = 16.275, 12.425, 9.363, 5.25). Before cooking, the user raised round 1 to 600 ml per sample (losses ~10 %; `BATCH_ML = 600` from then on) and set the pods to A 1½, B ¾, C 1¼, D ½ (4 pods = 2 packs; V = 2.5, 1.25, 2.083, 0.833 /L).
+- Round 1 was designed for 40 % rum. When the user switched to 35 %, A was rescaled by 35/40 so the ml stayed identical (A = 16.275, 12.425, 9.363, 5.25). Before cooking, the user raised round 1 to 600 ml per sample (losses ~10 %; `BATCH_ML = 600` from then on) and set the pods to A 1.5, B 0.75, C 1.25, D 0.5 (4 pods = 2 packs; V = 2.5, 1.25, 2.083, 0.833 /L) and whole yolks A 3, B 2, C 3, D 5 (Y = 5, 3.3333, 5, 8.3333).
 - Notebook outputs/PNGs: look at the plots after changing chart code.
 
 ## Analysis approach (as implemented)
@@ -60,5 +60,5 @@ Everything else (35 % rum brand, pod brand, process, 48 h rest with the pod in t
 - Units in column names or comments. Parameters are always the per-litre values, never batch amounts.
 - User writes English; ingredient names may be Czech (smetana, salko, tuzemák). Docs in English.
 - Never change past rows in `data/` (they are experimental records), only append. Corrections go in `notes`.
-- Simulated check (`DEMO = True`, 6 rounds, hidden ideal Y8/S170/A13/C0.6/V2): best found Y8.1/S175/A12/C0.55/V2.5 (true score 7.4 of 8.0). JAR estimates S≈168, A≈13.1, V≈2.0. Re-run it after changing the model.
+- Simulated check (`DEMO = True`, 6 rounds, hidden ideal Y8/S170/A13/C0.6/V2): best found Y8.3/S155/A10.5/C0.55/V2.0 (true score 7.6 of 8.0; whole yolks per 600 ml). JAR estimates S≈167, A≈13.1, V≈2.0. Re-run it after changing the model.
 - Rating cards carry short "how to rate" rules (anchors 1 = really dislike / 5 = so-so / 9 = excellent, don't be afraid of low or high numbers, the one you like more gets the higher number; no "worst ever" anchors plus "use the whole scale", which contradict each other), because the taster-offset model fixes level, not spread. Keep those rules if you edit the cards.

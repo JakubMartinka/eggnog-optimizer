@@ -12,7 +12,7 @@ Each round, cook **4 samples** of the same recipe. Only 5 numbers differ between
 
 | | Parameter (per litre) | Range |
 |---|---|---|
-| **Y** | egg yolks | 3 – 12 |
+| **Y** | egg yolks (always whole yolks per sample) | 3 – 12 |
 | **S** | sugar, g | 80 – 300 |
 | **A** | alcohol, % ABV (35 % rum) | 5 – 20 |
 | **C** | cream share of the dairy (0 = milk, 1 = cream) | 0 – 1 |
@@ -28,7 +28,7 @@ cook 4 samples → blind tasting → model → 4 new samples → …
 
 ![Simulated study: scores and prediction error over 6 rounds](docs/demo_progress.png)
 
-The best score climbs from 4.1 to 7.4 (out of a possible 8.0 for these tasters) in 6 rounds. All plots: [notebooks/demo.ipynb](notebooks/demo.ipynb).
+The best score climbs from about 3.5 to 7.4 within 3 rounds, and the model's prediction error drops from 3.2 to 0.3. The recipe it finds is worth 7.6 of a possible 8.0 for these tasters. All plots: [notebooks/demo.ipynb](notebooks/demo.ipynb).
 
 ## Each round
 

@@ -86,7 +86,7 @@ RECIPE_TEXT = {
     "cs": {
         "title": "Vaječňák – kolo {rnd}, vzorek {s} ({ml} ml)",
         "ingredients": "Suroviny:",
-        "yolk": "- žloutky: {g} g (cca {n} ks, navážit z rozšlehaných žloutků)",
+        "yolk": "- žloutky: {n} ks (cca {g} g)",
         "sugar": "- moučkový cukr: {g} g",
         "cream": "- smetana ke šlehání 31–33 %: {ml} ml",
         "milk": "- plnotučné mléko: {ml} ml",
@@ -112,7 +112,7 @@ RECIPE_TEXT = {
     "en": {
         "title": "Eggnog – round {rnd}, sample {s} ({ml} ml)",
         "ingredients": "Ingredients:",
-        "yolk": "- egg yolks: {g} g (about {n} yolks; weigh from whisked yolks)",
+        "yolk": "- egg yolks: {n} (about {g} g)",
         "sugar": "- powdered sugar: {g} g",
         "cream": "- whipping cream 31–33 %: {ml} ml",
         "milk": "- whole milk: {ml} ml",
@@ -149,13 +149,13 @@ def write_recipes(designs, round_no, out_dir=RECIPES):
         for lang, T in RECIPE_TEXT.items():
             d = T["dairy"]
             dairy = d["and"].join(d[k] for k in ("cream", "milk") if ml5(a[f"{k}_ml"]))
-            n_yolks = f"{a['yolk_g'] / core.YOLK_G:.1f}".replace(".", T["decimal"])
+            n_yolks = round(a["yolk_g"] / core.YOLK_G)   # whole yolks (designs use Y = n / batch litres)
             lines = [T["title"].format(rnd=round_no, s=r["sample"], ml=f"{r.batch_ml:.0f}"), "", T["ingredients"],
                      T["yolk"].format(g=f"{a['yolk_g']:.0f}", n=n_yolks),
                      T["sugar"].format(g=f"{a['sugar_g']:.0f}")]
             lines += [T[k].format(ml=ml5(a[f"{k}_ml"])) for k in ("cream", "milk") if ml5(a[f"{k}_ml"])]
             lines += [T["rum"].format(abv=f"{r.spirit_abv:.0f}", ml=ml5(a["spirit_ml"])),
-                      T["pods"].format(n=core.fmt_pods(a["vanilla_pods"])), "", T["method"]]
+                      T["pods"].format(n=core.fmt_pods(a["vanilla_pods"], T["decimal"])), "", T["method"]]
             steps = [s.format(dairy=dairy, s=r["sample"]) for s in T["steps"]]
             if lang == "cs":   # "2. Smetanu a mléko …" starts the sentence
                 steps[1] = steps[1].replace(dairy, dairy.capitalize(), 1)
@@ -228,9 +228,9 @@ def plot_jar(designs, ratings):
 
 
 # ---------------------------------------------------------------- model
-def plot_model(gp, scores, spirit_abv=core.SPIRIT_ABV):
+def plot_model(gp, scores, spirit_abv=core.SPIRIT_ABV, batch_ml=core.BATCH_ML):
     """Predicted score along each parameter, others held at the best guess."""
-    star = core.best_predicted(gp, spirit_abv)
+    star = core.best_predicted(gp, spirit_abv, batch_ml=batch_ml)
     fig, axes = plt.subplots(1, len(core.PARAMS), figsize=(14, 3), sharey=True)
     for ax, p in zip(axes, core.PARAMS):
         lo, hi = core.BOUNDS[p]
@@ -249,19 +249,19 @@ def plot_model(gp, scores, spirit_abv=core.SPIRIT_ABV):
     fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncol=4, frameon=False,
                bbox_to_anchor=(0.5, -0.1))
     plt.show()
-    print("Best guess: " + ", ".join(f"{NICE[p]} {star[p]:g}" for p in core.PARAMS)
+    print("Best guess: " + ", ".join(f"{NICE[p]} {round(star[p], 2):g}" for p in core.PARAMS)
           + f"  →  score {star.pred_score:.1f} ± {star.pred_sd:.1f}")
 
 
 # ---------------------------------------------------------------- next round
-def next_round(designs, ratings, scores, gp, batch_ml=600.0, spirit_abv=core.SPIRIT_ABV, seed=2026, demo=False):
+def next_round(designs, ratings, scores, gp, batch_ml=core.BATCH_ML, spirit_abv=core.SPIRIT_ABV, seed=2026, demo=False):
     """Propose 4 samples (1 = best so far, 3 new; letters shuffled) and print their weighing table."""
     todo = _untasted(designs, ratings)
     if todo and not demo:
         print(f"Round {todo[0]} is planned but not tasted yet. Taste it first.")
         return None
     rnd = int(designs["round"].max()) + 1
-    prop = core.propose(scores, gp, core.fit_jar(designs, ratings), spirit_abv=spirit_abv, seed=seed)
+    prop = core.propose(scores, gp, core.fit_jar(designs, ratings), spirit_abv=spirit_abv, seed=seed, batch_ml=batch_ml)
     # bottles are labelled with these letters, so the repeat must not always be "A"
     prop = prop.sample(frac=1, random_state=seed + rnd).reset_index(drop=True)
     new = core.to_design_rows(prop, rnd, batch_ml, spirit_abv)
