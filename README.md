@@ -32,8 +32,8 @@ The best score climbs from 4.1 to 7.4 (out of a possible 8.0 for these tasters) 
 
 ## Each round
 
-1. 🍳 **Cook** the recipes in `recipes/kolo_N/A–D.txt` (in Czech). Rest them 48 h in the fridge.
-2. 🥄 **Taste blind.** Each sample goes into a 500 ml bottle labelled only A–D. Pour shots, in a different order for each taster. Print one card per taster: `cards/rating_card_cs.pdf` or `cards/rating_card_en.pdf`.
+1. 🍳 **Cook** the recipes in `recipes/kolo_N/`: `A.txt`–`D.txt` in Czech, `A_en.txt`–`D_en.txt` in English. Rest them 48 h in the fridge.
+2. 🥄 **Taste blind.** Each sample goes into a bottle labelled only A–D. Pour shots, in a different order for each taster. Print one card per taster: `cards/rating_card_cs.pdf` or `cards/rating_card_en.pdf`.
 3. ✍️ **Type the cards** into `data/ratings.csv`, one row per taster × sample:
    ```
    round,taster,sample,overall,sweet_jar,alcohol_jar,thick_jar,vanilla_jar,comment
@@ -49,14 +49,14 @@ The best score climbs from 4.1 to 7.4 (out of a possible 8.0 for these tasters) 
 
 ## The method (same for every sample)
 
-1. Whisk the yolk with the sugar until foamy.
-2. Heat the cream/milk with the vanilla (seeds and pod) until hot, but don't boil it.
+1. Whisk the yolks with the sugar until foamy.
+2. Heat the cream/milk with the vanilla (seeds and pod) until hot (about 80 °C, first small bubbles at the edge), but don't boil it.
 3. Pour it slowly onto the yolks while stirring, then pour everything back into the saucepan.
-4. On low heat, stirring, heat until it **starts to bubble lightly** (≈ 82–83 °C, which pasteurizes the yolks; no thermometer needed). Take it off the heat.
-5. Strain, keeping the pod, then cool. Stir in the rum.
-6. Pour into a 500 ml bottle labelled with the letter only, put the pod back in, and refrigerate 48 h. Remove the pod before serving.
+4. On low heat, stirring, heat to **75–80 °C, never above 80 °C**: it thickens and coats the back of a spoon. At the first bubbles, take it off the heat at once. No thermometer? The spoon test and the first bubbles are enough.
+5. Pour through a strainer (*sítko*), which catches the foam (*pěna*) and any lumps; keep the pod. Let it cool, then stir in the rum (below 30 °C).
+6. Pour into a bottle labelled with the letter only, put the pod back in, and refrigerate 48 h. Remove the pod before serving.
 
-Each sample makes ~500 ml on paper and ~450–480 ml in the bottle.
+Each sample is 600 ml on paper. About 10 % is lost to the foam, the strainer and the pot, so ~550 ml ends up in the bottle.
 
 ## The model
 
@@ -88,7 +88,7 @@ Open the notebook with the kernel **eggnog (.venv)**. The rating cards need Goog
 | `notebooks/demo.ipynb`, `docs/` | the same notebook run with `DEMO = True` (with its plots), also generated |
 | `data/designs.csv` | recipes made, one row per sample (only add rows) |
 | `data/ratings.csv` | tasting results (only add rows) |
-| `recipes/` | printable Czech recipes, generated |
+| `recipes/` | printable recipes (Czech `A.txt`, English `A_en.txt`), generated |
 | `cards/` | rating cards (PDF) and their generator |
 | `src/eggnog/` | the code: `core.py` (model, recipe maths), `ui.py` (what the notebook calls) |
 | `logo/` | logo in TikZ, SVG and PNG |

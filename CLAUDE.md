@@ -13,7 +13,7 @@ Fun side project: optimize a Czech eggnog (*vaječňák*) recipe with Bayesian o
 - `src/eggnog/ui.py`: everything the notebook calls: `load`, `cooking_sheet` (+ `write_recipes`), `stop_if_no_ratings` (a `Stop` exception without a traceback, which ends Run All cleanly), `score_table`, `plot_progress`, `plot_jar`, `plot_model`, `next_round`, `save_round`. Paths come from `ROOT` = the project folder (editable install via `pyproject.toml`), so the working folder doesn't matter (VS Code).
 - `data/demo/`: simulated 6-round study (`DEMO_ROUNDS` in ui.py) used when `DEMO = True` (created on first use by `load(demo=True)`, delete it to re-simulate). Never mix it with real data.
 - `progress_report` (last notebook cell; in DEMO mode it is followed by `demo_summary`: best found vs. `DEMO_IDEAL`): per round it refits the model on earlier rounds only, then compares the predicted vs actual scores of that round's *new* samples (repeats excluded). Shows the mean score, the best so far and the prediction error.
-- `recipes/kolo_<n>/<sample>.txt`: short Czech recipes, generated from designs.csv by `write_recipes`. Don't hand-edit.
+- `recipes/kolo_<n>/<sample>.txt` (Czech) and `<sample>_en.txt` (English): short recipes, generated from designs.csv by `write_recipes` (texts in `RECIPE_TEXT` in ui.py; keep both languages in sync). Don't hand-edit.
 - `src/eggnog/core.py`: all logic: constants/bounds, recipe calculator, CSV validation, rating model, JAR fits, GP, Thompson-sampling proposal, `simulate_ratings` (demo only).
 - `cards/make_cards.py`: generates the printable rating cards (`rating_card_{cs,en}.pdf`, A4 = 2 × A5) using headless Chrome. The HTML is only a temp file. Box order maps directly onto `ratings.csv` (JAR boxes = −2..+2). Change the text there, and keep it in sync with README.md.
 - `.venv/`: project virtualenv. Dependencies are in `pyproject.toml` (`pip install -e .`). Don't use the globally active venv (it belongs to another project).
@@ -28,19 +28,19 @@ Five continuous parameters, all **per litre of finished eggnog**:
 | S | sugar g / L (dissolved volume ≈ 0.63 ml/g) | 80–300 |
 | A | final ABV % | 5–20 |
 | C | cream fraction of dairy (0 = milk, 1 = 33 % cream) | 0–1 |
-| V | vanilla pods / L (proposal step 0.5 = ¼ pod per 500 ml) | 0.5–3 |
+| V | vanilla pods / L (proposal step 0.5; recipes round pods to ¼) | 0.5–3 |
 
 Batch conversion (B ml, spirit ABV P % = `SPIRIT_ABV` = 35): yolk_g = Y·B/1000·17; sugar_g = S·B/1000; spirit_ml = A·B/P; dairy_ml = B − yolk_g/1.03 − 0.63·sugar_g − spirit_ml; cream = C·dairy; milk = (1−C)·dairy; pods = V·B/1000 (rounded to ¼).
 **Feasibility constraint:** dairy ≥ 300 ml per litre. Reject or clip candidates that violate it.
 
-Everything else (35 % rum brand, pod brand, process, 48 h rest with the pod in the bottle, serving) is fixed, see README.md. **Process:** the user has no thermometer. Temper the yolks with the hot dairy, then heat on low heat, stirring, *until it starts to bubble lightly* (≈82–83 °C), then strain and cool. Never reintroduce temperature targets. Don't add parameters without the user agreeing (V was added at the user's request: they like strong vanilla). With 4 samples per round the model can't support many dimensions.
+Everything else (35 % rum brand, pod brand, process, 48 h rest with the pod in the bottle, serving) is fixed, see README.md. **Process:** temper the yolks with the hot dairy (≈80 °C), then heat on low heat, stirring, to 75–80 °C, **never above 80 °C** (the user asked for this limit): it coats the back of a spoon; at the first bubbles take it off the heat. The user may have no thermometer, so always give these visual cues next to the temperatures. Strain through a sítko (catches the pěna), cool, add rum below 30 °C. Don't add parameters without the user agreeing (V was added at the user's request: they like strong vanilla). With 4 samples per round the model can't support many dimensions.
 
 ## Running / verifying
 
 - Run: VS Code / `.venv/bin/jupyter lab notebooks/eggnog.ipynb`, kernel "eggnog (.venv)".
 - Headless check: `.venv/bin/jupyter nbconvert --to notebook --execute notebooks/eggnog.ipynb --output <scratch>/x.ipynb`. With no ratings yet it stops at `Stop` (expected; add `--allow-errors` to see the earlier output).
 - Full pipeline before real ratings exist: execute a copy (any folder) with `DEMO = True` (simulated study in `data/demo/`, real data untouched).
-- Round 1 was designed for 40 % rum. When the user switched to 35 %, A was rescaled by 35/40 so the ml stayed identical (A = 16.275, 12.425, 9.363, 5.25).
+- Round 1 was designed for 40 % rum. When the user switched to 35 %, A was rescaled by 35/40 so the ml stayed identical (A = 16.275, 12.425, 9.363, 5.25). Before cooking, the user raised round 1 to 600 ml per sample (losses ~10 %; `BATCH_ML = 600` from then on) and set C to 1¼ pod (V 0.5 → 2.083/L; pods come in packs of 2).
 - Notebook outputs/PNGs: look at the plots after changing chart code.
 
 ## Analysis approach (as implemented)

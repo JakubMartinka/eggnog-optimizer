@@ -42,7 +42,7 @@ proposes the next 4 samples, round after round, until the scores stop improving.
 - `README.md`: the whole method
 
 `DEMO = True` → a simulated 6-round study (`data/demo/`). Kernel: **eggnog (.venv)**"""),
-    ("code", """BATCH_ML = 500    # ml of each sample
+    ("code", """BATCH_ML = 600    # ml of each sample (~10 % is lost to foam, strainer and pot)
 DEMO     = False  # True = simulated study in data/demo/
 SAVE     = False  # True = save the proposed round to data/designs.csv"""),
     ("code", """%load_ext autoreload

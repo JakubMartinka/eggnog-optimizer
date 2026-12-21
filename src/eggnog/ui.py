@@ -82,47 +82,87 @@ def cooking_sheet(designs, ratings, out_dir=RECIPES):
     write_recipes(designs, todo[0], out_dir)
 
 
-def _cz(x, nd=0):
-    return f"{x:.{nd}f}".replace(".", ",")
+RECIPE_TEXT = {
+    "cs": {
+        "title": "Vaječňák – kolo {rnd}, vzorek {s} ({ml} ml)",
+        "ingredients": "Suroviny:",
+        "yolk": "- žloutky: {g} g (cca {n} ks, navážit z rozšlehaných žloutků)",
+        "sugar": "- moučkový cukr: {g} g",
+        "cream": "- smetana ke šlehání 31–33 %: {ml} ml",
+        "milk": "- plnotučné mléko: {ml} ml",
+        "rum": "- tmavý rum {abv} %: {ml} ml",
+        "pods": "- vanilkový lusk: {n}",
+        "dairy": {"cream": "smetanu", "milk": "mléko", "and": " a "},
+        "method": "Postup:",
+        "steps": [
+            "1. Žloutky s cukrem vyšlehejte do pěny.",
+            "2. {dairy} s vanilkou (semínka i lusk) ohřejte v rendlíku do horka (cca 80 °C, na okraji se objeví "
+            "první bublinky). Nevařte.",
+            "3. Horkou směs za stálého míchání pomalu nalijte ke žloutkům, promíchejte a vlijte zpět do rendlíku.",
+            "4. Na mírném ohni za stálého míchání zahřívejte na 75–80 °C, nikdy ne přes 80 °C: směs zhoustne a pokryje "
+            "hřbet vařečky. Jakmile se objeví první bublinky, hned stáhněte z ohně.",
+            "5. Přeceďte přes sítko do studené nádoby (sítko zachytí pěnu a případné sraženiny; lusk si nechte) "
+            "a za občasného míchání nechte vychladnout. Směs lehce zhoustne.",
+            "6. Do vychladlé směsi (pod 30 °C) vmíchejte rum.",
+            "7. Slijte do láhve označené jen písmenem {s}, přidejte lusk a nechte 48 h v lednici.",
+            "   Lusk vyndejte až před podáváním.",
+        ],
+        "decimal": ",",
+    },
+    "en": {
+        "title": "Eggnog – round {rnd}, sample {s} ({ml} ml)",
+        "ingredients": "Ingredients:",
+        "yolk": "- egg yolks: {g} g (about {n} yolks; weigh from whisked yolks)",
+        "sugar": "- powdered sugar: {g} g",
+        "cream": "- whipping cream 31–33 %: {ml} ml",
+        "milk": "- whole milk: {ml} ml",
+        "rum": "- dark rum {abv} %: {ml} ml",
+        "pods": "- vanilla pod: {n}",
+        "dairy": {"cream": "cream", "milk": "milk", "and": " and "},
+        "method": "Method:",
+        "steps": [
+            "1. Whisk the yolks with the sugar until foamy.",
+            "2. Heat the {dairy} with the vanilla (seeds and pod) in a saucepan until hot (about 80 °C, the first small "
+            "bubbles appear at the edge). Do not boil.",
+            "3. Slowly pour the hot mixture onto the yolks while stirring, mix, and pour everything back into the saucepan.",
+            "4. On low heat, stirring all the time, heat to 75–80 °C, never above 80 °C: it thickens and coats the back "
+            "of a spoon. At the first bubbles, take it off the heat at once.",
+            "5. Pour through a strainer into a cold container (the strainer catches the foam and any lumps; keep the pod) "
+            "and let it cool, stirring now and then. It thickens slightly.",
+            "6. Stir the rum into the cooled mixture (below 30 °C).",
+            "7. Pour into a bottle labelled only with the letter {s}, add the pod and refrigerate for 48 h.",
+            "   Take the pod out just before serving.",
+        ],
+        "decimal": ".",
+    },
+}
 
 
 def write_recipes(designs, round_no, out_dir=RECIPES):
-    """One short Czech recipe per sample: recipes/kolo_<n>/<sample>.txt"""
+    """One short recipe per sample: recipes/kolo_<n>/<sample>.txt (Czech) and <sample>_en.txt (English)."""
     cur = designs[designs["round"] == round_no]
     folder = Path(out_dir) / f"kolo_{round_no}"
     folder.mkdir(parents=True, exist_ok=True)
+    ml5 = lambda v: 5 * round(v / 5)
     for _, r in cur.iterrows():
         a = core.batch_amounts(r.Y, r.S, r.A, r.C, r.V, r.batch_ml, r.spirit_abv)
-        ml5 = lambda v: 5 * round(v / 5)
-        dairy = " a ".join(x for x, v in [("smetanu", a["cream_ml"]), ("mléko", a["milk_ml"])] if ml5(v)).capitalize()
-        lines = [
-            f"Vaječňák – kolo {round_no}, vzorek {r['sample']} ({r.batch_ml:.0f} ml)",
-            "",
-            "Suroviny:",
-            f"- žloutky: {a['yolk_g']:.0f} g (cca {_cz(a['yolk_g'] / core.YOLK_G, 1)} ks, navážit z rozšlehaných žloutků)",
-            f"- moučkový cukr: {a['sugar_g']:.0f} g",
-        ]
-        if ml5(a["cream_ml"]):
-            lines.append(f"- smetana ke šlehání 31–33 %: {ml5(a['cream_ml'])} ml")
-        if ml5(a["milk_ml"]):
-            lines.append(f"- plnotučné mléko: {ml5(a['milk_ml'])} ml")
-        lines += [
-            f"- tmavý rum {r.spirit_abv:.0f} %: {ml5(a['spirit_ml'])} ml",
-            f"- vanilkový lusk: {core.fmt_pods(a['vanilla_pods'])}",
-            "",
-            "Postup:",
-            "1. Žloutky s cukrem vyšlehejte do pěny.",
-            f"2. {dairy} s vanilkou (semínka i lusk) ohřejte v rendlíku do horka. Nevařte.",
-            "3. Horkou směs za stálého míchání pomalu nalijte ke žloutkům, promíchejte a vlijte zpět do rendlíku.",
-            "4. Na mírném ohni za stálého míchání zahřívejte, až směs začne lehce probublávat. Hned stáhněte z ohně.",
-            "5. Přeceďte do studené nádoby (lusk si nechte) a za občasného míchání nechte vychladnout. Směs lehce zhoustne.",
-            "6. Do vychladlé směsi vmíchejte rum.",
-            f"7. Slijte do láhve označené jen písmenem {r['sample']}, přidejte lusk a nechte 48 h v lednici.",
-            "   Lusk vyndejte až před podáváním.",
-            "",
-        ]
-        (folder / f"{r['sample']}.txt").write_text("\n".join(lines), encoding="utf-8")
-    print(f"Recepty: recipes/kolo_{round_no}/ ({', '.join(cur['sample'])}.txt)")
+        for lang, T in RECIPE_TEXT.items():
+            d = T["dairy"]
+            dairy = d["and"].join(d[k] for k in ("cream", "milk") if ml5(a[f"{k}_ml"]))
+            n_yolks = f"{a['yolk_g'] / core.YOLK_G:.1f}".replace(".", T["decimal"])
+            lines = [T["title"].format(rnd=round_no, s=r["sample"], ml=f"{r.batch_ml:.0f}"), "", T["ingredients"],
+                     T["yolk"].format(g=f"{a['yolk_g']:.0f}", n=n_yolks),
+                     T["sugar"].format(g=f"{a['sugar_g']:.0f}")]
+            lines += [T[k].format(ml=ml5(a[f"{k}_ml"])) for k in ("cream", "milk") if ml5(a[f"{k}_ml"])]
+            lines += [T["rum"].format(abv=f"{r.spirit_abv:.0f}", ml=ml5(a["spirit_ml"])),
+                      T["pods"].format(n=core.fmt_pods(a["vanilla_pods"])), "", T["method"]]
+            steps = [s.format(dairy=dairy, s=r["sample"]) for s in T["steps"]]
+            if lang == "cs":   # "2. Smetanu a mléko …" starts the sentence
+                steps[1] = steps[1].replace(dairy, dairy.capitalize(), 1)
+            lines += steps + [""]
+            name = f"{r['sample']}.txt" if lang == "cs" else f"{r['sample']}_{lang}.txt"
+            (folder / name).write_text("\n".join(lines), encoding="utf-8")
+    print(f"Recepty / recipes: recipes/kolo_{round_no}/ ({', '.join(cur['sample'])}.txt, *_en.txt)")
 
 
 def stop_if_no_ratings(ratings):
@@ -214,7 +254,7 @@ def plot_model(gp, scores, spirit_abv=core.SPIRIT_ABV):
 
 
 # ---------------------------------------------------------------- next round
-def next_round(designs, ratings, scores, gp, batch_ml=500.0, spirit_abv=core.SPIRIT_ABV, seed=2026, demo=False):
+def next_round(designs, ratings, scores, gp, batch_ml=600.0, spirit_abv=core.SPIRIT_ABV, seed=2026, demo=False):
     """Propose 4 samples (1 = best so far, 3 new; letters shuffled) and print their weighing table."""
     todo = _untasted(designs, ratings)
     if todo and not demo:
