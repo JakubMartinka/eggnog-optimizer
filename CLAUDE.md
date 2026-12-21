@@ -40,7 +40,7 @@ Everything else (35 % rum brand, pod brand, process, 48 h rest with the pod in t
 - Run: VS Code / `.venv/bin/jupyter lab notebooks/eggnog.ipynb`, kernel "eggnog (.venv)".
 - Headless check: `.venv/bin/jupyter nbconvert --to notebook --execute notebooks/eggnog.ipynb --output <scratch>/x.ipynb`. With no ratings yet it stops at `Stop` (expected; add `--allow-errors` to see the earlier output).
 - Full pipeline before real ratings exist: execute a copy (any folder) with `DEMO = True` (simulated study in `data/demo/`, real data untouched).
-- Round 1 was designed for 40 % rum. When the user switched to 35 %, A was rescaled by 35/40 so the ml stayed identical (A = 16.275, 12.425, 9.363, 5.25). Before cooking, the user raised round 1 to 600 ml per sample (losses ~10 %; `BATCH_ML = 600` from then on) and set C to 1¼ pod (V 0.5 → 2.083/L; pods come in packs of 2).
+- Round 1 was designed for 40 % rum. When the user switched to 35 %, A was rescaled by 35/40 so the ml stayed identical (A = 16.275, 12.425, 9.363, 5.25). Before cooking, the user raised round 1 to 600 ml per sample (losses ~10 %; `BATCH_ML = 600` from then on) and set the pods to A 1½, B ¾, C 1¼, D ½ (4 pods = 2 packs; V = 2.5, 1.25, 2.083, 0.833 /L).
 - Notebook outputs/PNGs: look at the plots after changing chart code.
 
 ## Analysis approach (as implemented)
